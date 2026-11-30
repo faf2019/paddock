@@ -9,6 +9,14 @@ export interface Light extends LightConfig {
   brightness: number
   /** Occupancy sensor of the room is on. */
   occupied: boolean
+  /** False for an on/off light (supported_color_modes is only `onoff`): no brightness. */
+  dimmable: boolean
+}
+
+/** A light that only knows on/off (a relay): Home Assistant says so in supported_color_modes. */
+export function isDimmable(entity: HassEntity | undefined): boolean {
+  const modes = entity?.attributes.supported_color_modes as string[] | undefined
+  return !modes || modes.some((m) => m !== 'onoff')
 }
 
 /** Raw Home Assistant entity → clean Light. `previous` keeps the brightness memory. */
@@ -20,6 +28,7 @@ export function toLight(cfg: LightConfig, entity: HassEntity | undefined, previo
     available: isAvailable(entity),
     brightness: raw ? Math.max(1, Math.round(raw / 2.55)) : (previous?.brightness ?? 100),
     occupied: presence?.state === 'on',
+    dimmable: isDimmable(entity),
   }
 }
 
@@ -51,6 +60,7 @@ export function toggleCall(light: Light): ServiceCall {
 
 /** 0 % turns the light off; anything else sets the brightness (1–100 %). */
 export function brightnessCall(light: Light, percent: number): ServiceCall {
+  if (!light.dimmable) return { domain: 'light', service: percent <= 0 ? 'turn_off' : 'turn_on', target: light.entity }
   if (percent <= 0) return { domain: 'light', service: 'turn_off', target: light.entity }
   return { domain: 'light', service: 'turn_on', target: light.entity, data: { brightness_pct: Math.max(1, Math.min(100, Math.round(percent))) } }
 }
