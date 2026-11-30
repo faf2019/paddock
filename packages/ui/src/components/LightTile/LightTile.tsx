@@ -24,6 +24,8 @@ export interface LightTileProps {
   onLevelChange: (level: number, phase: 'preview' | 'commit') => void
   /** 'large': roomier padding and title (cinema page). */
   size?: 'normal' | 'large'
+  /** false for an on/off light (relay): no drag, no percentage, the tile fills when on. Default true. */
+  dimmable?: boolean
 }
 
 const tile = cva(styles.tile, {
@@ -44,12 +46,12 @@ function levelAt(x: number, rect: DOMRect): number {
   return Math.max(1, Math.min(100, Math.round(ratio * 100)))
 }
 
-export function LightTile({ name, icon, status, state, level, onToggle, onLevelChange, size = 'normal' }: LightTileProps) {
+export function LightTile({ name, icon, status, state, level, onToggle, onLevelChange, size = 'normal', dimmable = true }: LightTileProps) {
   const { scale } = useStage()
   const [lifted, setLifted] = useState(false)
   const drag = useRef<{ x0: number; rect: DOMRect; moved: boolean; level: number } | null>(null)
 
-  const shown = useTween(state === 'on' ? level : 0, 70, 0.05)
+  const shown = useTween(state === 'on' ? (dimmable ? level : 100) : 0, 70, 0.05)
   const percent = Math.min(100, Math.max(0, shown.value))
   const on = state === 'on'
 
@@ -62,7 +64,7 @@ export function LightTile({ name, icon, status, state, level, onToggle, onLevelC
 
   function move(e: PointerEvent<HTMLDivElement>) {
     const d = drag.current
-    if (!d) return
+    if (!d || !dimmable) return
     if (!d.moved && Math.abs(e.clientX - d.x0) < DRAG_THRESHOLD) return
     if (!d.moved) setLifted(true)
     d.moved = true
@@ -95,7 +97,7 @@ export function LightTile({ name, icon, status, state, level, onToggle, onLevelC
     <div
       role="slider"
       aria-label={name}
-      aria-valuenow={on ? Math.round(level) : 0}
+      aria-valuenow={on ? (dimmable ? Math.round(level) : 100) : 0}
       aria-valuemin={0}
       aria-valuemax={100}
       className={tile({ state, lifted, size })}
@@ -120,7 +122,7 @@ export function LightTile({ name, icon, status, state, level, onToggle, onLevelC
             <div className={styles.status}>{status}</div>
           </div>
           <span className={styles.percent} style={{ transform: bumpScale(shown.distance, 25, 0.16) }}>
-            {on ? `${Math.round(percent)}%` : ''}
+            {on && dimmable ? `${Math.round(percent)}%` : ''}
           </span>
         </div>
       </div>
