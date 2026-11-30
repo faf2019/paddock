@@ -24,6 +24,7 @@ export function LightWidget({ cfg, size }: { cfg: LightConfig; size?: 'normal' |
         onToggle={() => toggle(light)}
         onLevelChange={(level, phase) => setLevel(light, level, phase)}
         size={size}
+        dimmable={light.dimmable}
       />
     </WithAutomations>
   )
