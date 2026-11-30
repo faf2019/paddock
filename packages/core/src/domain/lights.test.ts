@@ -18,6 +18,15 @@ describe('lights', () => {
     expect(displayedLevel(after)).toBe(0)
   })
 
+  it('switches an on/off light (a relay) instead of setting a brightness', () => {
+    const relay = toLight(cfg, entity('off', { supported_color_modes: ['onoff'] }))
+    expect(relay.dimmable).toBe(false)
+    expect(brightnessCall(relay, 40)).toEqual({ domain: 'light', service: 'turn_on', target: 'light.desk' })
+    expect(brightnessCall(relay, 0).service).toBe('turn_off')
+    expect(toLight(cfg, entity('on', { supported_color_modes: ['brightness'] })).dimmable).toBe(true)
+    expect(toLight(cfg, entity('on')).dimmable).toBe(true)
+  })
+
   it('treats an unavailable entity as offline and not lit', () => {
     const light = toLight(cfg, entity('unavailable'))
     expect(light.available).toBe(false)
